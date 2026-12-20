@@ -193,6 +193,11 @@ export function getAppDisplayName(appId: number): string {
   return APP_STATIC_REGISTRY.find((a) => a.appId === appId)?.displayName ?? `App ${appId}`;
 }
 
+/** The app's registered name (for a PMOVES room app, the manifest app_id). */
+export function getAppName(appId: number): string | undefined {
+  return APP_STATIC_REGISTRY.find((a) => a.appId === appId)?.appName;
+}
+
 export function getAppDefaultSize(appId: number): { width: number; height: number } {
   return (
     APP_STATIC_REGISTRY.find((a) => a.appId === appId)?.defaultSize ?? { width: 600, height: 400 }
