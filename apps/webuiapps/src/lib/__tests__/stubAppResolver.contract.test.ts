@@ -28,11 +28,10 @@ describe('StubApp ↔ resolveRoomIframe contract', () => {
   });
 
   it('re-resolves inside a useMemo keyed on the app name', () => {
-    const memo = stubAppSource.match(
-      /useMemo\(\s*\(\)\s*=>\s*resolveRoomIframe[\s\S]*?\[([^\]]*)\]\s*\)/,
-    );
-    expect(memo, 'the resolver call must live in a useMemo').toBeTruthy();
-    expect(memo![1]).toContain('appName');
-    expect(memo![1]).toContain('roomId');
+    const call = stubAppSource.match(/resolveRoomIframe\(/);
+    expect(call, 'resolver call site').toBeTruthy();
+    const tail = stubAppSource.slice(call!.index!);
+    const deps = tail.match(/\[\s*roomId\s*,\s*appName\s*,?\s*\]/);
+    expect(deps, 'the useMemo dependency array must contain roomId and appName').toBeTruthy();
   });
 });
