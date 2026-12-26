@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Source-contract ratchet (the same idiom as the glances wiring gate):
 // the unit tests in roomIframes.test.ts supply the app name directly, so
@@ -19,12 +20,19 @@ describe('StubApp ↔ resolveRoomIframe contract', () => {
     expect(stubAppSource).toMatch(/getAppName\(appId\)/);
   });
 
-  it('passes the derived appName (and roomId) to resolveRoomIframe', () => {
+  it('passes (config, roomId, appName) to resolveRoomIframe in that order', () => {
     const call = stubAppSource.match(/resolveRoomIframe\(([^)]*)\)/);
     expect(call, 'StubApp must call resolveRoomIframe').toBeTruthy();
-    const args = call![1];
-    expect(args).toContain('roomId');
-    expect(args).toContain('appName');
+    const args = call![1]
+      .split(',')
+      .map((a) => a.trim())
+      .filter(Boolean);
+    // Order matters: the resolver looks up "<roomId>/<appName>", so a swapped
+    // call would silently miss the configured surface.
+    expect(args).toHaveLength(3);
+    expect(args[0]).toContain('VITE_PMOVES_ROOM_IFRAMES');
+    expect(args[1]).toBe('roomId');
+    expect(args[2]).toBe('appName');
   });
 
   it('re-resolves inside a useMemo keyed on the app name', () => {
