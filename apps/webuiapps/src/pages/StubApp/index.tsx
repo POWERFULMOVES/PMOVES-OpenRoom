@@ -19,7 +19,8 @@
  */
 
 import React from 'react';
-import { getAppDisplayName } from '@/lib/appRegistry';
+import { getAppDisplayName, getAppName } from '@/lib/appRegistry';
+import { resolveRoomIframe } from '@/lib/roomIframes';
 
 const STAGE_BANNERS: Record<string, { color: string; text: string }> = {
   rehearsal: { color: '#F59E0B', text: 'PREVIEW — not connected to live services' },
@@ -49,20 +50,19 @@ const StubApp: React.FC<{ appId: number }> = ({ appId }) => {
   const isInteractive = stage === 'live';
 
   // openroom-adapter Level B: render the real room surface in-window when an
-  // iframe URL is configured for this room via VITE_PMOVES_ROOM_IFRAMES —
-  // a JSON map { "<room_id>": "<served-url>" }. This is how a rendered room
-  // (e.g. the persona living-doc static bundle) actually shows inside the
-  // desktop instead of the metadata stub. No entry → the stub below.
-  const iframeUrl = React.useMemo(() => {
-    try {
-      const raw = import.meta.env.VITE_PMOVES_ROOM_IFRAMES as string | undefined;
-      if (!raw || !roomId) return '';
-      const map = JSON.parse(raw) as Record<string, string>;
-      return map[roomId] || '';
-    } catch {
-      return '';
-    }
-  }, [roomId]);
+  // iframe URL is configured via VITE_PMOVES_ROOM_IFRAMES — a JSON map keyed
+  // "<room_id>/<app_id>" (this window only) or "<room_id>" (every window in
+  // the room); see lib/roomIframes.ts. No entry → the stub below.
+  const appName = appId > 0 ? getAppName(appId) : undefined;
+  const iframeUrl = React.useMemo(
+    () =>
+      resolveRoomIframe(
+        import.meta.env.VITE_PMOVES_ROOM_IFRAMES as string | undefined,
+        roomId,
+        appName,
+      ),
+    [roomId, appName],
+  );
 
   if (iframeUrl) {
     return (
